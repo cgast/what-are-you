@@ -23,23 +23,21 @@ export function openStore(file = path.join(config.dataDir, 'what-are-you.sqlite'
       request_facts TEXT NOT NULL,
       client_facts TEXT,
       events TEXT NOT NULL DEFAULT '[]',
-      declaration TEXT,
       category TEXT NOT NULL,
       confidence REAL NOT NULL
     );
     CREATE INDEX IF NOT EXISTS visits_created ON visits (created_at);
   `);
+  migrate(db);
 
   const secret = config.appSecret || getOrCreateSecret(db);
   const stmt = {
     insert: db.prepare(`INSERT INTO visits (id, created_at, updated_at, ip_hash, request_facts, events, category, confidence)
                         VALUES (?, ?, ?, ?, ?, '[]', ?, ?)`),
     get: db.prepare('SELECT * FROM visits WHERE id = ?'),
-    update: db.prepare(`UPDATE visits SET updated_at = ?, client_facts = ?, events = ?, declaration = ?, category = ?, confidence = ?
+    update: db.prepare(`UPDATE visits SET updated_at = ?, client_facts = ?, events = ?, category = ?, confidence = ?
                         WHERE id = ?`),
     stats: db.prepare('SELECT category, COUNT(*) AS n FROM visits WHERE created_at >= ? GROUP BY category ORDER BY n DESC'),
-    declared: db.prepare(`SELECT json_extract(declaration, '$.role') AS role, COUNT(*) AS n FROM visits
-                          WHERE created_at >= ? AND declaration IS NOT NULL GROUP BY role ORDER BY n DESC`),
     purge: db.prepare('DELETE FROM visits WHERE created_at < ?'),
   };
 
@@ -55,7 +53,6 @@ export function openStore(file = path.join(config.dataDir, 'what-are-you.sqlite'
       requestFacts: JSON.parse(row.request_facts),
       clientFacts: row.client_facts ? JSON.parse(row.client_facts) : null,
       events: JSON.parse(row.events),
-      declaration: row.declaration ? JSON.parse(row.declaration) : null,
       category: row.category,
       confidence: row.confidence,
     };
@@ -83,18 +80,32 @@ export function openStore(file = path.join(config.dataDir, 'what-are-you.sqlite'
         Date.now(),
         visit.clientFacts ? JSON.stringify(visit.clientFacts) : null,
         JSON.stringify(visit.events.slice(-MAX_EVENTS)),
-        visit.declaration ? JSON.stringify(visit.declaration) : null,
         verdict.category,
         verdict.confidence,
         visit.id,
       );
     },
     stats(sinceMs) {
-      return { categories: stmt.stats.all(sinceMs), declared: stmt.declared.all(sinceMs) };
+      return { categories: stmt.stats.all(sinceMs) };
     },
     purgeOlderThan: (ms) => Number(stmt.purge.run(ms).changes),
     close: () => db.close(),
   };
+}
+
+/** Schema changes for databases created by earlier versions. */
+function migrate(db) {
+  const columns = db.prepare('PRAGMA table_info(visits)').all().map((c) => c.name);
+  if (columns.includes('declaration')) {
+    // Self-declaration was removed: drop the stored answers and their events.
+    db.exec(`
+      ALTER TABLE visits DROP COLUMN declaration;
+      UPDATE visits SET events = (
+        SELECT json_group_array(json(value)) FROM json_each(visits.events)
+        WHERE json_extract(value, '$.type') <> 'declared'
+      ) WHERE events LIKE '%"declared"%';
+    `);
+  }
 }
 
 function getOrCreateSecret(db) {

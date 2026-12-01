@@ -198,7 +198,7 @@ export function clientSignals(c, requestFacts) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Visit events: beacons, traps and self-declaration
+// Visit events: beacons and traps
 // ---------------------------------------------------------------------------------------------
 export function eventSignals(visit, now = Date.now()) {
   const out = [];
@@ -220,11 +220,6 @@ export function eventSignals(visit, now = Date.now()) {
     out.push(signal('trap', 'hidden-link', 'Invisible link', 'followed a link that is invisible and disallowed in robots.txt', { crawler: 4, scanner: 3, seo_crawler: 2, script: 2, human: -5 }));
   }
 
-  const d = visit.declaration;
-  if (d?.role === 'human') out.push(signal('interaction', 'declared-human', 'You told us', 'I am a human', { human: 4 }));
-  if (d?.role === 'ai_agent') out.push(signal('interaction', 'declared-agent', 'You told us', `I am an AI agent${d.task ? `: "${d.task}"` : ''}`, ranJs ? { ai_browser_agent: 8 } : { ai_user_fetcher: 8 }, { aiEvidence: true }));
-  if (d?.role === 'crawler') out.push(signal('interaction', 'declared-crawler', 'You told us', 'I am a crawler / bot', { crawler: 6 }));
-  if (d?.role === 'other') out.push(signal('interaction', 'declared-other', 'You told us', d.task ? `something else: "${d.task}"` : 'something else', {}));
   return out;
 }
 

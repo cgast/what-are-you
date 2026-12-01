@@ -12,7 +12,6 @@ const TECHNIQUES = [
   ['Behaviour', 'Agents rarely move the mouse, jump straight to their targets, click exact element centres, insert text without keystrokes and pause for seconds while the model "thinks". Humans wiggle.', 'https://www.akamai.com/blog/security-research/2026/aug/identifying-agentic-automation-behavioral-telemetry'],
   ['Hidden instruction', 'The page source contains a note addressed to AI agents that humans never see. Only something that reads and acts on raw page text will follow it.', 'https://usenix.org/conference/usenixsecurity25/presentation/ayzenshteyn'],
   ['Invisible link', 'A link that is invisible, aria-hidden and disallowed in robots.txt. Visitors that follow every link find it, and humans never do.', null],
-  ['Asking', 'We simply ask. A claim is weak evidence, but combined with behaviour it is useful, and well-behaved agents are happy to say who they are.', null],
 ];
 
 export function aboutPage() {
@@ -38,7 +37,7 @@ export function aboutPage() {
         .map(([, c]) => html`<dt>${c.icon} ${c.label}</dt><dd>${c.intent}</dd>`)}</dl>
       <h2 id="privacy">Privacy</h2>
       <p>For each visit we store the request facts listed on your result (User-Agent, selected headers, the network's domain), the browser and behaviour
-      summaries, and your answer if you give one. IP addresses are stored only as keyed hashes, and visits are deleted after the retention period.
+      summaries, and which traps or beacons you triggered. IP addresses are stored only as keyed hashes, and visits are deleted after the retention period.
       There are no cookies and no third-party requests.</p>
     </section>`,
   });
@@ -61,8 +60,7 @@ export function statsPage({ windows }) {
               return stats.categories.map(
                 (r) => html`<tr><td>${CATEGORIES[r.category]?.icon || ''} ${CATEGORIES[r.category]?.label || r.category}</td><td>${r.n}</td><td>${Math.round((r.n / total) * 100)}%</td></tr>`,
               );
-            })()}</tbody></table>
-            ${stats.declared.length ? html`<p class="muted">Self-declared: ${stats.declared.map((d, i) => html`${i ? ', ' : ''}${d.role} ${d.n}`)}</p>` : ''}`
+            })()}</tbody></table>`
           : html`<p class="muted">No visits yet.</p>`}`,
       )}
     </section>`,

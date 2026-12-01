@@ -105,32 +105,7 @@ pre code { background: none; padding: 0; }
   .signal .observed { grid-column: 2; }
 }
 
-/* Interaction */
-.declare label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
-.declare textarea {
-  width: 100%;
-  font: inherit;
-  color: inherit;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 0.6rem 0.75rem;
-  resize: vertical;
-}
-.declare textarea:focus-visible, .roles button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin-top: 0.8rem; }
-.roles button {
-  font: inherit;
-  color: inherit;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 0.7rem 0.8rem;
-  cursor: pointer;
-  text-align: left;
-}
-.roles button:hover { border-color: var(--accent); }
-.roles button.chosen { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
+.permalink { font-size: 0.88rem; margin: -0.4rem 0 1rem; padding: 0 0.25rem; overflow-wrap: anywhere; }
 
 .sensors { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.6rem; margin: 0; }
 .sensors div { background: var(--bg); border-radius: 10px; padding: 0.55rem 0.75rem; }

@@ -6,7 +6,7 @@ AI retrieval service, search engine crawler, SEO crawler, link-preview bot, moni
 automated browser, script/HTTP client, or impersonator.
 
 Every verdict lists the signals behind it, how much each one counted, and which other answers were close.
-Agents get Markdown (`Accept: text/markdown`), JSON (`?format=json`) and a URL they can call to declare who they are and what they're doing.
+Agents get Markdown (`Accept: text/markdown`) or JSON (`?format=json`). Each visit has a private permalink to its result.
 
 ## Research summary (Nov 2026)
 
@@ -27,7 +27,7 @@ Commercial products (Cloudflare, DataDome, Fingerprint, Akamai, HUMAN) combine a
 ```
 request ──► src/detect/request.js   facts: UA, headers, IP lists, rDNS, Web Bot Auth (verified)
 browser ──► public/probe.js         facts: fingerprints + behaviour summary  ──► POST /api/observe/:id
-events  ──► beacons (css/img), hidden link, hidden instruction, self-declaration
+events  ──► beacons (css/img), hidden link, hidden instruction
                 │
                 ▼
         src/detect/signals.js       facts → weighted signals (all weights live here)
@@ -81,4 +81,4 @@ Requires Node ≥ 22.13 (uses built-in `node:sqlite`).
 ## Limits
 
 Any signal can be forged, and agents running inside a person's own browser (extension-based agents) look like that person apart from their behaviour.
-The weights in `signals.js` are hand-tuned starting values. Use `/stats` and self-declarations to calibrate them.
+The weights in `signals.js` are hand-tuned starting values. Use `/stats` to calibrate them.

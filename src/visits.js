@@ -35,13 +35,6 @@ export function sanitizeClientFacts(c) {
   };
 }
 
-const ROLES = new Set(['human', 'ai_agent', 'crawler', 'other']);
-export function sanitizeDeclaration(d) {
-  if (!d || typeof d !== 'object' || !ROLES.has(d.role)) return null;
-  const task = str(d.task, 300)?.replace(/[\u0000-\u001f\u007f]/g, ' ').trim() || null;
-  return { role: d.role, task, at: Date.now() };
-}
-
 export function createVisitService(store) {
   function refresh(visit) {
     const verdict = classifyVisit(visit);
@@ -51,7 +44,7 @@ export function createVisitService(store) {
 
   return {
     create({ ip, requestFacts }) {
-      const draft = { requestFacts, clientFacts: null, events: [], declaration: null, createdAt: Date.now() };
+      const draft = { requestFacts, clientFacts: null, events: [], createdAt: Date.now() };
       const verdict = classifyVisit(draft);
       const visit = store.createVisit({ ip, requestFacts, verdict });
       return { visit, verdict };
@@ -59,9 +52,8 @@ export function createVisitService(store) {
     get: (id) => store.getVisit(id),
     verdictFor: (visit) => classifyVisit(visit),
     /** Apply new evidence; returns the fresh verdict. */
-    update(visit, { clientFacts, event, declaration } = {}) {
+    update(visit, { clientFacts, event } = {}) {
       if (clientFacts) visit.clientFacts = clientFacts;
-      if (declaration) visit.declaration = declaration;
       if (event && !visit.events.some((e) => e.type === event)) visit.events.push({ type: event, at: Date.now() });
       return refresh(visit);
     },

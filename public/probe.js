@@ -224,13 +224,13 @@ function scheduleSend(delay) {
   }, Math.max(delay, 2000 - (now() - lastSent)));
 }
 
-async function send(reason, { declaration = null, beacon = false } = {}) {
-  const payload = JSON.stringify({ t: token, facts: facts(), declaration, reason });
+async function send(reason, { beacon = false } = {}) {
+  const payload = JSON.stringify({ t: token, facts: facts(), reason });
   if (beacon) {
     navigator.sendBeacon?.(`/api/observe/${visit}`, new Blob([payload], { type: 'application/json' }));
     return;
   }
-  if (inflight && !declaration) return;
+  if (inflight) return;
   inflight = true;
   lastSent = now();
   try {
@@ -245,19 +245,6 @@ async function send(reason, { declaration = null, beacon = false } = {}) {
 }
 
 for (const delay of [1200, 6000, 15000, 30000]) setTimeout(() => send('scheduled'), delay);
-
-// Progressive enhancement of the "tell us who you are" form (works without JS as a GET form).
-const form = document.getElementById('declare-form');
-form?.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const role = e.submitter?.value;
-  if (!role) return;
-  const task = form.querySelector('textarea').value;
-  if (task && b.keys === 0 && b.pastes === 0 && b.inputsWithoutKeys === 0) b.inputsWithoutKeys++; // value set by script
-  form.querySelectorAll('button').forEach((btn) => btn.classList.toggle('chosen', btn === e.submitter));
-  document.querySelector('#interact h2').textContent = 'Thanks for telling us';
-  send('declare', { declaration: { role, task } });
-});
 
 // Live sensor panel
 const sensors = document.getElementById('sensors');

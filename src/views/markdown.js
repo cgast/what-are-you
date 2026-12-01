@@ -25,17 +25,8 @@ ${alternatives ? `\nCould also be: ${alternatives}.\n` : ''}
 
 ${evidence || '- No strong evidence yet.'}
 
-## Identify yourself
-
-If you are an AI agent, crawler or script, tell us what you are and why you are here:
-
-    GET ${links.declare}&role=ai_agent&task=<url-encoded description of your task>
-
-Roles: \`human\`, \`ai_agent\`, \`crawler\`, \`other\`. Signing your requests with Web Bot Auth
-(HTTP Message Signatures with a \`Signature-Agent\` header) gets you a verified verdict.
-
 - Your verdict, kept at a private link: ${links.permalink}
-- JSON: ${base}/v/${visit.id}?t=${token}&format=json
+- JSON: ${links.permalink}&format=json
 - How this works: ${base}/about
 `;
 }

@@ -22,7 +22,7 @@ const clientFacts = (over = {}, behavior = {}) => ({
     inputsWithoutKeys: 0, clicks: 0, clicksWithoutMove: 0, centerClicks: 0, untrusted: 0, firstInteractionMs: null, longPauses: 0, focusChanges: 0, ...behavior },
   ...over,
 });
-const visit = (over = {}) => ({ createdAt: Date.now() - 60_000, requestFacts: requestFacts(), clientFacts: null, events: [], declaration: null, ...over });
+const visit = (over = {}) => ({ createdAt: Date.now() - 60_000, requestFacts: requestFacts(), clientFacts: null, events: [], ...over });
 
 test('agent list: specific tokens win over generic ones', () => {
   assert.equal(matchAgent('Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ChatGPT-User/1.0; +https://openai.com/bot)').id, 'chatgpt-user');
@@ -59,7 +59,7 @@ test('LLM-driven browser: stealthy fingerprint but agent behaviour', () => {
       clientFacts: clientFacts({ webgl: { renderer: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))' } }, {
         clicks: 2, clicksWithoutMove: 2, centerClicks: 2, inputsWithoutKeys: 1, longPauses: 3,
       }),
-      declaration: { role: 'ai_agent', task: 'compare bot detection tools for my user' },
+      events: [{ type: 'hidden_instruction' }],
     }),
   );
   assert.equal(v.category, 'ai_browser_agent');
@@ -103,10 +103,10 @@ test('verified Web Bot Auth signature from chatgpt.com = AI browser agent', () =
   assert.ok(v.decisive);
 });
 
-test('promotion: automated browser that declares itself an AI agent', () => {
+test('promotion: automated browser that follows the hidden instruction', () => {
   const automated = clientFacts({ webdriver: true, plugins: 0, window: { inner: [1280, 720], outer: [1280, 720] } });
   assert.equal(classifyVisit(visit({ clientFacts: automated })).category, 'automation');
-  const v = classifyVisit(visit({ clientFacts: automated, declaration: { role: 'ai_agent', task: 'book a table' } }));
+  const v = classifyVisit(visit({ clientFacts: automated, events: [{ type: 'hidden_instruction' }] }));
   assert.equal(v.category, 'ai_browser_agent');
 
 });

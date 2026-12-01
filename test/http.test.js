@@ -24,9 +24,9 @@ after(() => {
   store.close();
 });
 
-const tokenOf = (text) => /\/declare\/([\w-]+)\?t=([\w-]+)/.exec(text).slice(1);
+const tokenOf = (text) => /\/v\/([\w-]+)\?t=([\w-]+)/.exec(text).slice(1);
 
-test('curl gets markdown with a declare link', async () => {
+test('curl gets markdown with a permalink', async () => {
   const res = await fetch(`${base}/`, { headers: { 'user-agent': 'curl/8.5.0', accept: '*/*' } });
   assert.match(res.headers.get('content-type'), /text\/markdown/);
   const text = await res.text();
@@ -38,20 +38,23 @@ test('browsers get HTML with probe, beacons, trap and hidden note', async () => 
   const res = await fetch(`${base}/`, { headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0 Chrome/140.0.0.0 Safari/537.36' } });
   const page = await res.text();
   assert.match(res.headers.get('content-security-policy'), /default-src 'none'/);
-  for (const needle of ['/static/probe.js', '/b/css/', '/b/img/', 'class="trap"', 'class="agent-note"', '/hello-agent/']) assert.ok(page.includes(needle), needle);
+  for (const needle of ['/static/probe.js', '/b/css/', '/b/img/', 'class="trap"', 'class="agent-note"', '/hello-agent/', 'class="permalink']) assert.ok(page.includes(needle), needle);
+  for (const gone of ['declare', 'Tell us who you are', 'Are you an AI agent?']) assert.ok(!page.includes(gone), gone);
 });
 
-test('declaring via GET and the hidden instruction update the verdict', async () => {
+test('the hidden instruction updates the verdict; the permalink shows it', async () => {
   const [id, t] = tokenOf(await (await fetch(`${base}/`, { headers: { accept: 'text/markdown', 'user-agent': 'Mozilla/5.0 Chrome/140.0.0.0' } })).text());
-  const declared = await (await fetch(`${base}/declare/${id}?t=${t}&role=ai_agent&task=research&format=json`)).json();
-  assert.ok(declared.signals.some((s) => s.id === 'declared-agent'));
   const hello = await (await fetch(`${base}/hello-agent/${id}?t=${t}&format=json`)).json();
   assert.equal(hello.category, 'ai_user_fetcher');
+  const permalink = await (await fetch(`${base}/v/${id}?t=${t}&format=json`)).json();
+  assert.equal(permalink.category, 'ai_user_fetcher');
+  assert.equal((await fetch(`${base}/declare/${id}?t=${t}&role=human`)).status, 404);
 });
 
 test('wrong token is rejected', async () => {
   const [id] = tokenOf(await (await fetch(`${base}/`, { headers: { accept: 'text/markdown' } })).text());
-  assert.equal((await fetch(`${base}/declare/${id}?t=nope&role=human`)).status, 404);
+  assert.equal((await fetch(`${base}/v/${id}?t=nope`)).status, 404);
+  assert.equal((await fetch(`${base}/hello-agent/${id}?t=nope`)).status, 404);
   const res = await fetch(`${base}/api/observe/${id}`, { method: 'POST', body: JSON.stringify({ t: 'nope', facts: {} }) });
   assert.equal(res.status, 404);
 });

@@ -10,7 +10,6 @@ const GROUP_LABEL = {
   headers: 'HTTP headers',
   browser: 'Browser',
   behavior: 'Behaviour',
-  interaction: 'Interaction',
   trap: 'Traps & beacons',
 };
 
