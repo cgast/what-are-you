@@ -30,14 +30,14 @@ function signalItem(s) {
   </li>`;
 }
 
-export function renderVerdict(verdict) {
+export function renderVerdict(verdict, { historic = false } = {}) {
   const top = verdict.signals.filter((s) => s.impact !== 0).slice(0, 8);
   const rest = verdict.signals.filter((s) => !top.includes(s));
   return html`
   <div class="verdict-head">
     <span class="verdict-icon" aria-hidden="true">${verdict.icon}</span>
     <div>
-      <p class="eyebrow">You are most likely</p>
+      <p class="eyebrow">${historic ? 'This visitor was most likely' : 'You are most likely'}</p>
       <h1 class="verdict-label">${verdict.label}</h1>
       <p class="intent">${verdict.intent}</p>
     </div>

@@ -75,3 +75,19 @@ test('observe API sanitises facts and returns rendered verdict', async () => {
 test('robots.txt disallows the trap', async () => {
   assert.match(await (await fetch(`${base}/robots.txt`)).text(), /Disallow: \/trap\//);
 });
+
+test('permalink is a read-only saved result: banner, snapshot, no probe or traps', async () => {
+  const [id, t] = tokenOf(await (await fetch(`${base}/`, { headers: { accept: 'text/markdown' } })).text());
+  await fetch(`${base}/api/observe/${id}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ t, facts: { ua: 'x', visibleMs: 5000, behavior: { mouseMoves: 42 } } }),
+  });
+  const before = store.getVisit(id);
+  const page = await (await fetch(`${base}/v/${id}?t=${t}`, { headers: { accept: 'text/html' } })).text();
+  for (const needle of ['class="banner"', 'Saved result', 'This visitor was most likely', 'What we saw at the time', '<dd>42</dd>']) assert.ok(page.includes(needle), needle);
+  for (const gone of ['probe.js', '/b/css/', '/b/img/', 'class="trap"', 'agent-note', 'id="sensors"']) assert.ok(!page.includes(gone), gone);
+  assert.equal(store.getVisit(id).updatedAt, before.updatedAt);
+  const md = await (await fetch(`${base}/v/${id}?t=${t}`, { headers: { accept: 'text/markdown' } })).text();
+  assert.match(md, /Saved result: this visitor was analysed on/);
+});

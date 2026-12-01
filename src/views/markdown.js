@@ -1,12 +1,13 @@
 // Plain-text/Markdown rendering for agents and command-line clients.
 
 import { visitLinks } from './home.js';
+import { formatAgo, formatUtc } from '../lib/time.js';
 import { pct } from './verdict.js';
 
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
 const clean = (s) => String(s).replace(/[\r\n]+/g, ' ');
 
-export function verdictMarkdown({ visit, verdict, token, base, notice }) {
+export function verdictMarkdown({ visit, verdict, token, base, notice, historic = false }) {
   const links = visitLinks(base, visit, token);
   const evidence = verdict.signals
     .filter((s) => s.impact !== 0)
@@ -17,7 +18,7 @@ export function verdictMarkdown({ visit, verdict, token, base, notice }) {
 
   return `# What are you?
 
-${notice ? `> ${clean(notice)}\n\n` : ''}**You are most likely ${verdict.label}** (${pct(verdict.confidence, verdict.decisive)} confident${verdict.decisive ? ', identity verified' : ''}).
+${historic ? `> Saved result: this visitor was analysed on ${formatUtc(visit.createdAt)} (${formatAgo(visit.createdAt)}).\n\n` : ''}${notice ? `> ${clean(notice)}\n\n` : ''}**${historic ? 'This visitor was' : 'You are'} most likely ${verdict.label}** (${pct(verdict.confidence, verdict.decisive)} confident${verdict.decisive ? ', identity verified' : ''}).
 
 ${verdict.intent}${verdict.reason ? ` ${verdict.reason}` : ''}
 ${alternatives ? `\nCould also be: ${alternatives}.\n` : ''}

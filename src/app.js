@@ -8,6 +8,7 @@ import { collectRequestFacts } from './detect/request.js';
 import { clientIp } from './lib/ip.js';
 import { createRateLimiter } from './lib/rateLimit.js';
 import { homePage } from './views/home.js';
+import { permalinkPage } from './views/permalink.js';
 import { verdictMarkdown } from './views/markdown.js';
 import { aboutPage, statsPage } from './views/pages.js';
 import { renderVerdict, verdictJson } from './views/verdict.js';
@@ -60,8 +61,8 @@ export function createApp(store) {
     return 'md'; // curl & friends (Accept: */* or none) get readable text
   }
 
-  function respondWithVisit(c, visit, verdict, notice = null) {
-    const ctx = { visit, verdict, token: store.tokenFor(visit.id), base: baseOf(c), notice };
+  function respondWithVisit(c, visit, verdict, notice = null, { historic = false } = {}) {
+    const ctx = { visit, verdict, token: store.tokenFor(visit.id), base: baseOf(c), notice, historic };
     c.header('Vary', 'Accept');
     c.header('Cache-Control', 'no-store');
     if (c.req.path !== '/') c.header('X-Robots-Tag', 'noindex');
@@ -70,9 +71,14 @@ export function createApp(store) {
         c.header('Content-Type', 'text/markdown; charset=utf-8');
         return c.body(verdictMarkdown(ctx));
       case 'json':
-        return c.json({ visit: visit.id, ...verdictJson(verdict), permalink: `${ctx.base}/v/${visit.id}?t=${ctx.token}` });
+        return c.json({
+          visit: visit.id,
+          analysedAt: new Date(visit.createdAt).toISOString(),
+          ...verdictJson(verdict),
+          permalink: `${ctx.base}/v/${visit.id}?t=${ctx.token}`,
+        });
       default:
-        return c.html(homePage(ctx).toString());
+        return c.html((historic ? permalinkPage(ctx) : homePage(ctx)).toString());
     }
   }
 
@@ -104,7 +110,7 @@ export function createApp(store) {
 
   app.get('/v/:id', (c) => {
     const visit = authorizedVisit(c);
-    return visit ? respondWithVisit(c, visit, visits.verdictFor(visit)) : c.notFound();
+    return visit ? respondWithVisit(c, visit, visits.verdictFor(visit), null, { historic: true }) : c.notFound();
   });
 
   app.get('/hello-agent/:id', (c) => {
